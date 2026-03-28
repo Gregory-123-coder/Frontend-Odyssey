@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Journey to Mars — Frontend Odyssey</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Exo+2:wght@200;400;700;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── RESET & BASE ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --mars-red:    #c0392b;
+      --mars-orange: #e67e22;
+      --mars-dust:   #d4956a;
+      --deep-space:  #020409;
+      --nebula-blue: #0a1628;
+      --star-white:  #e8f4fd;
+      --glow-cyan:   #00d4ff;
+      --glow-orange: #ff6b35;
+      --text-dim:    #8fa3b1;
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-mono:    'Space Mono', monospace;
+      --font-body:    'Exo 2', sans-serif;
+    }
+    html { scroll-behavior: smooth; overflow-x: hidden; }
+    body {
+      background: var(--deep-space);
+      color: var(--star-white);
+      font-family: var(--font-body);
+      cursor: none;
+      overflow-x: hidden;
+    }
+
+    /* ─── CUSTOM CURSOR ─────────────────────────────────────────────────── */
+    #cursor {
+      position: fixed; width: 12px; height: 12px;
+      background: var(--glow-cyan); border-radius: 50%;
+      pointer-events: none; z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease, background 0.3s ease, width 0.3s ease, height 0.3s ease;
+      mix-blend-mode: screen;
+    }
+    #cursor-ring {
+      position: fixed; width: 36px; height: 36px;
+      border: 1px solid rgba(0,212,255,0.5); border-radius: 50%;
+      pointer-events: none; z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease, opacity 0.3s;
+    }
+    body:hover #cursor-ring { opacity: 1; }
+
+    /* ─── LOADING SCREEN ────────────────────────────────────────────────── */
+    #loader {
+      position: fixed; inset: 0; background: var(--deep-space);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 10000; transition: opacity 0.8s ease, visibility 0.8s;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; }
+    .loader-ring {
+      width: 80px; height: 80px;
+      border: 2px solid rgba(0,212,255,0.15);
+      border-top-color: var(--glow-cyan);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    .loader-text {
+      font-family: var(--font-mono); font-size: 0.75rem;
+      color: var(--glow-cyan); margin-top: 24px;
+      letter-spacing: 0.3em; text-transform: uppercase;
+      animation: blink 1.2s ease infinite;
+    }
+    @keyframes spin  { to { transform: rotate(360deg); } }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* ─── PROGRESS BAR ──────────────────────────────────────────────────── */
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 2px;
+      background: linear-gradient(90deg, var(--glow-cyan), var(--mars-orange));
+      z-index: 999; width: 0%; transition: width 0.1s linear;
+      box-shadow: 0 0 8px var(--glow-cyan);
+    }
+
+    /* ─── NAV ───────────────────────────────────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 48px; z-index: 900;
+      background: linear-gradient(180deg, rgba(2,4,9,0.9) 0%, transparent 100%);
+      backdrop-filter: blur(4px);
+    }
+    .nav-logo {
+      font-family: var(--font-mono); font-size: 0.75rem;
+      color: var(--glow-cyan); letter-spacing: 0.25em; text-transform: uppercase;
+    }
+    .nav-links { display: flex; gap: 32px; list-style: none; }
+    .nav-links a {
+      font-family: var(--font-mono); font-size: 0.7rem;
+      color: var(--text-dim); text-decoration: none; letter-spacing: 0.15em;
+      text-transform: uppercase; transition: color 0.3s;
+      position: relative;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: -4px; left: 0;
+      width: 0; height: 1px; background: var(--glow-cyan);
+      transition: width 0.3s ease;
+    }
+    .nav-links a:hover { color: var(--glow-cyan); }
+    .nav-links a:hover::after { width: 100%; }
+
+    /* ─── SECTIONS COMMON ───────────────────────────────────────────────── */
+    section {
+      position: relative; overflow: hidden;
+      min-height: 100vh;
+    }
+
+    /* ─── STAR CANVAS ───────────────────────────────────────────────────── */
+    #star-canvas {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ─── SECTION 1: HERO ───────────────────────────────────────────────── */
+    #hero {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; min-height: 100vh;
+      position: relative; z-index: 1;
+    }
+    .hero-eyebrow {
+      font-family: var(--font-mono); font-size: 0.75rem;
+      color: var(--glow-cyan); letter-spacing: 0.4em;
+      text-transform: uppercase; margin-bottom: 24px;
+      opacity: 0; animation: fadeUp 0.8s 1.5s ease forwards;
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(5rem, 15vw, 14rem);
+      line-height: 0.9; color: var(--star-white);
+      opacity: 0; animation: fadeUp 0.8s 1.7s ease forwards;
+      letter-spacing: 0.02em;
+    }
+    .hero-title span {
+      display: block; color: var(--mars-orange);
+      -webkit-text-stroke: 2px var(--mars-orange);
+      color: transparent;
+      text-shadow: 0 0 60px rgba(230,126,34,0.4);
+    }
+    .hero-subtitle {
+      font-family: var(--font-body); font-weight: 200;
+      font-size: clamp(1rem, 2vw, 1.4rem);
+      color: var(--text-dim); max-width: 520px;
+      margin: 32px auto 0; line-height: 1.8;
+      opacity: 0; animation: fadeUp 0.8s 1.9s ease forwards;
+    }
+    .hero-cta {
+      margin-top: 56px;
+      opacity: 0; animation: fadeUp 0.8s 2.1s ease forwards;
+    }
+    .btn-launch {
+      font-family: var(--font-mono); font-size: 0.8rem;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--deep-space); background: var(--glow-cyan);
+      border: none; padding: 16px 40px; cursor: none;
+      position: relative; overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.3s;
+      clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    }
+    .btn-launch::before {
+      content: ''; position: absolute; inset: 0;
+      background: var(--glow-orange);
+      transform: translateX(-100%);
+      transition: transform 0.4s ease;
+    }
+    .btn-launch:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(0,212,255,0.5); }
+    .btn-launch:hover::before { transform: translateX(0); }
+    .btn-launch span { position: relative; z-index: 1; }
+    .hero-scroll-hint {
+      position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      font-family: var(--font-mono); font-size: 0.65rem;
+      color: var(--text-dim); letter-spacing: 0.2em;
+      opacity: 0; animation: fadeUp 0.8s 2.5s ease forwards;
+    }
+    .scroll-line {
+      width: 1px; height: 60px;
+      background: linear-gradient(180deg, var(--glow-cyan), transparent);
+      animation: scrollPulse 2s ease infinite;
+    }
+    @keyframes scrollPulse { 0%,100%{transform:scaleY(1);opacity:1} 50%{transform:scaleY(0.6);opacity:0.4} }
+
+    /* ─── SECTION 2: LAUNCH ─────────────────────────────────────────────── */
+    #launch {
+      background: radial-gradient(ellipse at 50% 100%, rgba(230,126,34,0.15) 0%, transparent 60%);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1;
+    }
+    .launch-inner {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 80px; align-items: center;
+      max-width: 1200px; width: 90%; margin: 0 auto;
+      padding: 120px 0;
+    }
+    .section-label {
+      font-family: var(--font-mono); font-size: 0.65rem;
+      color: var(--glow-cyan); letter-spacing: 0.35em;
+      text-transform: uppercase; margin-bottom: 16px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .section-label::before {
+      content: ''; width: 32px; height: 1px;
+      background: var(--glow-cyan);
+    }
+    .section-num {
+      font-family: var(--font-display); font-size: 10rem;
+      line-height: 1; color: rgba(255,255,255,0.04);
+      position: absolute; top: -20px; left: -20px;
+      pointer-events: none; user-select: none;
+    }
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 6vw, 6rem);
+      line-height: 1; color: var(--star-white);
+      margin-bottom: 24px;
+    }
+    .section-body {
+      font-size: 1rem; line-height: 1.9;
+      color: var(--text-dim); max-width: 440px;
+    }
+    .section-body strong { color: var(--star-white); font-weight: 700; }
+
+    .rocket-container {
+      display: flex; align-items: center; justify-content: center;
+      position: relative; height: 400px;
+    }
+    .rocket-svg {
+      width: 120px; height: auto;
+      animation: rocketFloat 3s ease-in-out infinite;
+      filter: drop-shadow(0 0 20px rgba(230,126,34,0.6));
+    }
+    .rocket-flame {
+      position: absolute; bottom: 80px; left: 50%;
+      transform: translateX(-50%);
+      width: 30px; height: 80px;
+      background: radial-gradient(ellipse at top, #fff 0%, var(--mars-orange) 30%, transparent 70%);
+      border-radius: 50%;
+      animation: flame 0.15s linear infinite alternate;
+      filter: blur(4px);
+    }
+    .orbit-ring {
+      position: absolute; width: 280px; height: 280px;
+      border: 1px dashed rgba(0,212,255,0.15);
+      border-radius: 50%;
+      animation: spin 20s linear infinite;
+    }
+    .orbit-dot {
+      position: absolute; top: -4px; left: 50%; margin-left: -4px;
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--glow-cyan);
+      box-shadow: 0 0 12px var(--glow-cyan);
+    }
+    @keyframes rocketFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-20px)} }
+    @keyframes flame { 0%{transform:translateX(-50%) scaleY(1) scaleX(1)} 100%{transform:translateX(-50%) scaleY(1.2) scaleX(0.8)} }
+
+    /* ─── SECTION 3: SPACE TRAVEL ───────────────────────────────────────── */
+    #travel {
+      background: radial-gradient(ellipse at 20% 50%, rgba(10,22,40,0.8) 0%, var(--deep-space) 100%);
+      z-index: 1;
+    }
+    .travel-inner {
+      max-width: 1200px; width: 90%; margin: 0 auto;
+      padding: 120px 0;
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 80px; align-items: center;
+    }
+    .stats-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 24px; margin-top: 48px;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 24px; position: relative; overflow: hidden;
+      transition: border-color 0.3s, transform 0.3s;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    }
+    .stat-card::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(0,212,255,0.05) 0%, transparent 60%);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .stat-card:hover { border-color: rgba(0,212,255,0.3); transform: translateY(-4px); }
+    .stat-card:hover::before { opacity: 1; }
+    .stat-value {
+      font-family: var(--font-display); font-size: 2.5rem;
+      color: var(--glow-cyan); line-height: 1;
+    }
+    .stat-label {
+      font-family: var(--font-mono); font-size: 0.65rem;
+      color: var(--text-dim); letter-spacing: 0.2em;
+      text-transform: uppercase; margin-top: 8px;
+    }
+
+    .solar-system {
+      display: flex; align-items: center; justify-content: center;
+      position: relative; height: 400px;
+    }
+    .planet {
+      position: absolute; border-radius: 50%;
+    }
+    .planet-earth {
+      width: 60px; height: 60px;
+      background: radial-gradient(circle at 35% 35%, #4fc3f7, #1565c0, #0a2a4a);
+      box-shadow: 0 0 30px rgba(79,195,247,0.4), inset -10px -8px 20px rgba(0,0,0,0.5);
+      left: 30px; top: 50%; transform: translateY(-50%);
+    }
+    .planet-mars {
+      width: 48px; height: 48px;
+      background: radial-gradient(circle at 35% 35%, #e67e22, #c0392b, #7b241c);
+      box-shadow: 0 0 30px rgba(192,57,43,0.5), inset -8px -6px 16px rgba(0,0,0,0.5);
+      right: 30px; top: 50%; transform: translateY(-50%);
+    }
+    .trajectory-path {
+      position: absolute; width: 70%; height: 40%;
+      border-top: 2px dashed rgba(0,212,255,0.3);
+      border-radius: 50%;
+      top: 30%;
+    }
+    .spacecraft {
+      position: absolute; font-size: 20px;
+      top: 28%; left: 50%; transform: translateX(-50%) rotate(5deg);
+      animation: travelPath 6s ease-in-out infinite;
+      filter: drop-shadow(0 0 6px rgba(0,212,255,0.8));
+    }
+    @keyframes travelPath {
+      0%   { left: 20%; top: 38%; }
+      50%  { left: 50%; top: 25%; }
+      100% { left: 80%; top: 38%; }
+    }
+
+    /* ─── SECTION 4: LANDING ─────────────────────────────────────────────── */
+    #landing {
+      background:
+        radial-gradient(ellipse at 50% 100%, rgba(192,57,43,0.25) 0%, transparent 60%),
+        linear-gradient(180deg, var(--deep-space) 0%, rgba(10,5,2,1) 100%);
+      z-index: 1;
+    }
+    .landing-inner {
+      max-width: 1200px; width: 90%; margin: 0 auto;
+      padding: 120px 0; text-align: center;
+    }
+    .mars-surface {
+      position: relative; height: 300px; margin: 60px 0;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .surface-svg {
+      width: 100%; max-width: 900px;
+      filter: drop-shadow(0 -20px 40px rgba(192,57,43,0.3));
+    }
+    .lander-craft {
+      position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%);
+      font-size: 2.5rem;
+      animation: landerDescend 4s ease-in-out infinite;
+      filter: drop-shadow(0 0 12px rgba(255,107,53,0.7));
+    }
+    .landing-beams {
+      position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%);
+      width: 80px; height: 80px;
+      background: radial-gradient(ellipse at top, rgba(255,107,53,0.4) 0%, transparent 70%);
+      animation: beamPulse 0.5s ease infinite alternate;
+    }
+    @keyframes landerDescend { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(10px)} }
+    @keyframes beamPulse { 0%{opacity:0.4;transform:translateX(-50%) scaleX(0.8)} 100%{opacity:0.8;transform:translateX(-50%) scaleX(1.2)} }
+
+    .mission-timeline {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 0; margin-top: 60px; position: relative;
+    }
+    .mission-timeline::before {
+      content: ''; position: absolute;
+      top: 28px; left: 12.5%; right: 12.5%; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--glow-cyan), var(--mars-orange), transparent);
+    }
+    .timeline-step {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 0 16px; position: relative; cursor: none;
+    }
+    .timeline-dot {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--mars-orange);
+      border: 2px solid var(--deep-space);
+      box-shadow: 0 0 16px var(--mars-orange);
+      margin-bottom: 20px; position: relative; z-index: 1;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .timeline-step:hover .timeline-dot {
+      transform: scale(1.5); box-shadow: 0 0 24px var(--mars-orange);
+    }
+    .timeline-label {
+      font-family: var(--font-mono); font-size: 0.65rem;
+      color: var(--text-dim); letter-spacing: 0.15em;
+      text-transform: uppercase; text-align: center;
+    }
+    .timeline-date {
+      font-family: var(--font-display); font-size: 1.2rem;
+      color: var(--star-white); margin-bottom: 8px;
+    }
+
+    /* ─── SECTION 5: EXPLORATION ─────────────────────────────────────────── */
+    #exploration {
+      background: radial-gradient(ellipse at 80% 20%, rgba(192,57,43,0.1) 0%, transparent 50%);
+      z-index: 1;
+    }
+    .explore-inner {
+      max-width: 1200px; width: 90%; margin: 0 auto;
+      padding: 120px 0;
+    }
+    .explore-header { text-align: center; margin-bottom: 80px; }
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .explore-card {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 40px 32px; position: relative; overflow: hidden;
+      transition: transform 0.4s cubic-bezier(0.23,1,0.32,1), border-color 0.3s;
+      cursor: none;
+    }
+    .explore-card::after {
+      content: ''; position: absolute;
+      bottom: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--mars-red), var(--mars-orange));
+      transform: scaleX(0); transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    .explore-card:hover { transform: translateY(-8px); border-color: rgba(192,57,43,0.4); }
+    .explore-card:hover::after { transform: scaleX(1); }
+    .card-icon {
+      font-size: 2.5rem; margin-bottom: 24px;
+      display: block;
+      filter: drop-shadow(0 0 8px rgba(230,126,34,0.5));
+    }
+    .card-title {
+      font-family: var(--font-display); font-size: 2rem;
+      color: var(--star-white); margin-bottom: 16px;
+    }
+    .card-body {
+      font-size: 0.9rem; line-height: 1.8;
+      color: var(--text-dim);
+    }
+    .card-tag {
+      display: inline-block; margin-top: 24px;
+      font-family: var(--font-mono); font-size: 0.6rem;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--mars-orange); padding: 4px 12px;
+      border: 1px solid rgba(230,126,34,0.3);
+    }
+
+    /* ─── SECTION 6: CONCLUSION ──────────────────────────────────────────── */
+    #conclusion {
+      background:
+        radial-gradient(ellipse at 50% 50%, rgba(192,57,43,0.12) 0%, transparent 70%);
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; text-align: center;
+      z-index: 1; padding: 120px 40px;
+    }
+    .conclusion-planet {
+      width: 180px; height: 180px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e67e22, #c0392b, #6e2013);
+      box-shadow:
+        0 0 80px rgba(192,57,43,0.5),
+        0 0 160px rgba(192,57,43,0.2),
+        inset -30px -24px 60px rgba(0,0,0,0.6);
+      margin-bottom: 64px;
+      animation: marsRotate 20s linear infinite;
+      position: relative;
+    }
+    .mars-crater {
+      position: absolute; border-radius: 50%;
+      background: rgba(0,0,0,0.2);
+    }
+    .crater-1 { width: 30px; height: 30px; top: 40px; left: 50px; }
+    .crater-2 { width: 18px; height: 18px; top: 80px; left: 100px; }
+    .crater-3 { width: 24px; height: 24px; top: 110px; left: 40px; }
+    @keyframes marsRotate {
+      to { box-shadow: 0 0 80px rgba(192,57,43,0.5), 0 0 160px rgba(192,57,43,0.2), inset -30px -24px 60px rgba(0,0,0,0.6); }
+    }
+    .conclusion-title {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 7vw, 7rem);
+      line-height: 1; color: var(--star-white);
+      margin-bottom: 24px;
+    }
+    .conclusion-sub {
+      font-size: 1.1rem; color: var(--text-dim);
+      max-width: 520px; line-height: 1.9; margin-bottom: 48px;
+    }
+    .coordinates {
+      font-family: var(--font-mono); font-size: 0.7rem;
+      color: rgba(0,212,255,0.5); letter-spacing: 0.2em;
+      margin-top: 80px;
+    }
+
+    /* ─── FOOTER ─────────────────────────────────────────────────────────── */
+    footer {
+      background: rgba(0,0,0,0.5); padding: 32px 48px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      position: relative; z-index: 1;
+    }
+    footer p {
+      font-family: var(--font-mono); font-size: 0.65rem;
+      color: var(--text-dim); letter-spacing: 0.15em;
+    }
+    .footer-mars {
+      font-family: var(--font-mono); font-size: 0.65rem;
+      color: var(--mars-orange); letter-spacing: 0.15em;
+    }
+
+    /* ─── REVEAL ANIMATIONS ──────────────────────────────────────────────── */
+    .reveal {
+      opacity: 0; transform: translateY(40px);
+      transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.23,1,0.32,1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-left {
+      opacity: 0; transform: translateX(-60px);
+      transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.23,1,0.32,1);
+    }
+    .reveal-left.visible { opacity: 1; transform: translateX(0); }
+    .reveal-right {
+      opacity: 0; transform: translateX(60px);
+      transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.23,1,0.32,1);
+    }
+    .reveal-right.visible { opacity: 1; transform: translateX(0); }
+    .delay-1 { transition-delay: 0.1s; }
+    .delay-2 { transition-delay: 0.2s; }
+    .delay-3 { transition-delay: 0.3s; }
+    .delay-4 { transition-delay: 0.4s; }
+
+    @keyframes fadeUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ─── PARALLAX WRAPPER ───────────────────────────────────────────────── */
+    .parallax-layer { will-change: transform; }
+
+    /* ─── NOISE OVERLAY ──────────────────────────────────────────────────── */
+    body::after {
+      content: ''; position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9990; opacity: 0.4;
+    }
+
+    /* ─── RESPONSIVE ─────────────────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .launch-inner, .travel-inner { grid-template-columns: 1fr; gap: 48px; }
+      .rocket-container, .solar-system { height: 260px; }
+      .cards-grid { grid-template-columns: 1fr; }
+      .mission-timeline { grid-template-columns: repeat(2, 1fr); gap: 32px; }
+      .mission-timeline::before { display: none; }
+      nav { padding: 16px 24px; }
+      .nav-links { gap: 16px; }
+      footer { flex-direction: column; gap: 12px; text-align: center; }
+    }
+    @media (max-width: 600px) {
+      .mission-timeline { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .hero-title { font-size: 4.5rem; }
+    }
+
+    /* ─── SCROLL INDICATOR DOTS ──────────────────────────────────────────── */
+    #section-dots {
+      position: fixed; right: 24px; top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 12px; z-index: 800;
+    }
+    .s-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(255,255,255,0.2); cursor: none;
+      transition: background 0.3s, transform 0.3s;
+    }
+    .s-dot.active { background: var(--glow-cyan); transform: scale(1.5); box-shadow: 0 0 8px var(--glow-cyan); }
+    @media(max-width:600px){ #section-dots{display:none;} }
+  </style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-ring"></div>
+  <p class="loader-text">Initializing Mission...</p>
+</div>
+
+<!-- PROGRESS BAR -->
+<div id="progress-bar"></div>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- STAR BACKGROUND -->
+<canvas id="star-canvas"></canvas>
+
+<!-- SECTION DOTS -->
+<div id="section-dots">
+  <div class="s-dot active" data-section="hero"></div>
+  <div class="s-dot" data-section="launch"></div>
+  <div class="s-dot" data-section="travel"></div>
+  <div class="s-dot" data-section="landing"></div>
+  <div class="s-dot" data-section="exploration"></div>
+  <div class="s-dot" data-section="conclusion"></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">⬡ Mars Odyssey</div>
+  <ul class="nav-links">
+    <li><a href="#hero">Mission</a></li>
+    <li><a href="#launch">Launch</a></li>
+    <li><a href="#travel">Transit</a></li>
+    <li><a href="#landing">Landing</a></li>
+    <li><a href="#exploration">Explore</a></li>
+    <li><a href="#conclusion">Arrival</a></li>
+  </ul>
+</nav>
+
+<!-- ── SECTION 1: HERO ───────────────────────────────────────────────────── -->
+<section id="hero">
+  <div class="hero-eyebrow">Mission: Red Planet // Year 2047</div>
+  <h1 class="hero-title">
+    Journey<br/>
+    <span>to Mars</span>
+  </h1>
+  <p class="hero-subtitle">
+    225 million kilometres. 7 months of silence.<br/>
+    One small step for humanity — one giant leap into the unknown.
+  </p>
+  <div class="hero-cta">
+    <button class="btn-launch" onclick="document.getElementById('launch').scrollIntoView({behavior:'smooth'})">
+      <span>Begin the Mission →</span>
+    </button>
+  </div>
+  <div class="hero-scroll-hint">
+    <span>Scroll to explore</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ── SECTION 2: LAUNCH ─────────────────────────────────────────────────── -->
+<section id="launch">
+  <div class="launch-inner">
+    <div class="reveal-left">
+      <div class="section-label">Chapter 01</div>
+      <div style="position:relative;">
+        <div class="section-num">01</div>
+        <h2 class="section-title">The<br/>Launch</h2>
+      </div>
+      <p class="section-body">
+        From the Kennedy Space Center, the <strong>Ares-IX</strong> rocket ignites its 
+        30 million horsepower engines. The ground trembles. 
+        A 4,000-tonne machine defies gravity — rising on a pillar of fire 
+        into a dawn sky already turning orange with possibility.
+        <br/><br/>
+        The crew of six has trained for <strong>8 years</strong>. 
+        Today, the countdown ends.
+      </p>
+      <div class="stats-grid" style="margin-top:40px;">
+        <div class="stat-card reveal delay-1">
+          <div class="stat-value">30M</div>
+          <div class="stat-label">Horsepower</div>
+        </div>
+        <div class="stat-card reveal delay-2">
+          <div class="stat-value">4T</div>
+          <div class="stat-label">Total Mass</div>
+        </div>
+      </div>
+    </div>
+    <div class="reveal-right">
+      <div class="rocket-container">
+        <div class="orbit-ring"><div class="orbit-dot"></div></div>
+        <!-- Rocket SVG -->
+        <svg class="rocket-svg" viewBox="0 0 120 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Body -->
+          <path d="M60 10 C60 10 90 60 90 140 L90 220 L60 240 L30 220 L30 140 C30 60 60 10 60 10Z" fill="url(#rocketGrad)"/>
+          <!-- Nose -->
+          <path d="M60 10 C55 40 45 70 30 140 C45 130 75 130 90 140 C75 70 65 40 60 10Z" fill="url(#noseGrad)"/>
+          <!-- Window -->
+          <circle cx="60" cy="110" r="18" fill="#0a1628" stroke="rgba(0,212,255,0.6)" stroke-width="2"/>
+          <circle cx="60" cy="110" r="12" fill="url(#windowGrad)"/>
+          <circle cx="55" cy="105" r="3" fill="rgba(255,255,255,0.4)"/>
+          <!-- Fins -->
+          <path d="M30 200 L10 240 L30 220Z" fill="#c0392b"/>
+          <path d="M90 200 L110 240 L90 220Z" fill="#c0392b"/>
+          <!-- Engines -->
+          <ellipse cx="60" cy="240" rx="20" ry="8" fill="#7b241c"/>
+          <defs>
+            <linearGradient id="rocketGrad" x1="30" y1="0" x2="90" y2="280" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#e8f4fd"/>
+              <stop offset="50%" stop-color="#8fa3b1"/>
+              <stop offset="100%" stop-color="#4a5568"/>
+            </linearGradient>
+            <linearGradient id="noseGrad" x1="0" y1="0" x2="120" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="rgba(0,0,0,0.2)"/>
+              <stop offset="50%" stop-color="rgba(255,255,255,0.1)"/>
+              <stop offset="100%" stop-color="rgba(0,0,0,0.1)"/>
+            </linearGradient>
+            <radialGradient id="windowGrad" cx="40%" cy="35%">
+              <stop offset="0%" stop-color="#4fc3f7"/>
+              <stop offset="100%" stop-color="#0a2a4a"/>
+            </radialGradient>
+          </defs>
+        </svg>
+        <div class="rocket-flame"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SECTION 3: SPACE TRAVEL ───────────────────────────────────────────── -->
+<section id="travel">
+  <div class="travel-inner">
+    <div class="reveal-right" style="order:2;">
+      <div class="section-label">Chapter 02</div>
+      <div style="position:relative;">
+        <div class="section-num">02</div>
+        <h2 class="section-title">7 Months<br/>of Silence</h2>
+      </div>
+      <p class="section-body">
+        Adrift between worlds, the spacecraft drifts at <strong>90,000 km/h</strong>
+        through an absolute void. No GPS. No ground control signal for 24 minutes. 
+        The crew maintains systems, conducts science experiments, and faces 
+        the psychological weight of cosmic isolation.
+        <br/><br/>
+        Outside the window: nothing but <strong>infinite black</strong>, 
+        punctured by ten thousand unblinking stars.
+      </p>
+      <div class="stats-grid">
+        <div class="stat-card reveal delay-1">
+          <div class="stat-value">7</div>
+          <div class="stat-label">Months Transit</div>
+        </div>
+        <div class="stat-card reveal delay-2">
+          <div class="stat-value">225M</div>
+          <div class="stat-label">Km Distance</div>
+        </div>
+        <div class="stat-card reveal delay-3">
+          <div class="stat-value">24m</div>
+          <div class="stat-label">Signal Delay</div>
+        </div>
+        <div class="stat-card reveal delay-4">
+          <div class="stat-value">−130°</div>
+          <div class="stat-label">Celsius Outside</div>
+        </div>
+      </div>
+    </div>
+    <div class="reveal-left" style="order:1;">
+      <div class="solar-system">
+        <div class="planet planet-earth" title="Earth"></div>
+        <div class="trajectory-path"></div>
+        <div class="spacecraft">🛸</div>
+        <div class="planet planet-mars" title="Mars"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SECTION 4: LANDING ────────────────────────────────────────────────── -->
+<section id="landing">
+  <div class="landing-inner">
+    <div class="section-label reveal" style="justify-content:center;">Chapter 03</div>
+    <div style="position:relative; display:inline-block;">
+      <div class="section-num" style="left:50%;transform:translateX(-50%);">03</div>
+      <h2 class="section-title reveal" style="font-size:clamp(3rem,8vw,7rem);">
+        7 Minutes<br/>of Terror
+      </h2>
+    </div>
+    <p class="section-body reveal" style="max-width:620px;margin:24px auto 0;">
+      Entry, Descent, and Landing. From <strong>20,000 km/h to zero</strong> in 7 minutes. 
+      The heat shield glows white-hot at 2,100°C. Parachutes deploy. 
+      Retro-rockets ignite. Dust billows across the ancient rust-coloured plain.
+    </p>
+
+    <div class="mars-surface parallax-layer" data-speed="0.3">
+      <div class="landing-beams"></div>
+      <div class="lander-craft">🚀</div>
+      <svg class="surface-svg" viewBox="0 0 900 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="surfGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#c0392b" stop-opacity="0.8"/>
+            <stop offset="100%" stop-color="#7b241c"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 100 Q50 80 100 110 Q150 140 200 95 Q250 60 300 100 Q350 130 400 90 Q450 60 500 100 Q550 130 600 85 Q650 50 700 100 Q750 140 800 90 Q850 60 900 100 L900 200 L0 200Z" fill="url(#surfGrad)"/>
+        <!-- Craters -->
+        <ellipse cx="180" cy="110" rx="25" ry="8" fill="rgba(0,0,0,0.2)"/>
+        <ellipse cx="550" cy="100" rx="18" ry="6" fill="rgba(0,0,0,0.2)"/>
+        <ellipse cx="720" cy="95" rx="30" ry="9" fill="rgba(0,0,0,0.2)"/>
+        <!-- Rocks -->
+        <polygon points="80,100 95,80 110,100" fill="#922b21"/>
+        <polygon points="400,90 412,72 424,90" fill="#7b241c"/>
+        <polygon points="660,92 678,70 696,92" fill="#922b21"/>
+      </svg>
+    </div>
+
+    <div class="mission-timeline">
+      <div class="timeline-step reveal delay-1">
+        <div class="timeline-dot"></div>
+        <div class="timeline-date">T+0:00</div>
+        <div class="timeline-label">Atmospheric Entry</div>
+      </div>
+      <div class="timeline-step reveal delay-2">
+        <div class="timeline-dot"></div>
+        <div class="timeline-date">T+3:30</div>
+        <div class="timeline-label">Chute Deploy</div>
+      </div>
+      <div class="timeline-step reveal delay-3">
+        <div class="timeline-dot"></div>
+        <div class="timeline-date">T+6:00</div>
+        <div class="timeline-label">Retro Rockets</div>
+      </div>
+      <div class="timeline-step reveal delay-4">
+        <div class="timeline-dot"></div>
+        <div class="timeline-date">T+7:00</div>
+        <div class="timeline-label">Touchdown</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SECTION 5: EXPLORATION ─────────────────────────────────────────────── -->
+<section id="exploration">
+  <div class="explore-inner">
+    <div class="explore-header">
+      <div class="section-label reveal" style="justify-content:center;">Chapter 04</div>
+      <h2 class="section-title reveal" style="font-size:clamp(3rem,7vw,6rem);">
+        Exploring<br/>the Red Planet
+      </h2>
+      <p class="section-body reveal" style="max-width:580px;margin:16px auto 0;">
+        Suited up. Boots in rust-red dust. Olympus Mons looms 22km above.
+        The science mission begins — and so does the next chapter of our species.
+      </p>
+    </div>
+
+    <div class="cards-grid">
+      <div class="explore-card reveal delay-1">
+        <span class="card-icon">🌋</span>
+        <h3 class="card-title">Olympus Mons</h3>
+        <p class="card-body">The largest volcano in the solar system — three times taller than Everest. The crew plants instruments to monitor dormant seismic activity deep in the Martian crust.</p>
+        <span class="card-tag">Geology Mission</span>
+      </div>
+      <div class="explore-card reveal delay-2">
+        <span class="card-icon">💧</span>
+        <h3 class="card-title">Ice Water</h3>
+        <p class="card-body">Beneath the southern polar cap, ground-penetrating radar confirms a subglacial lake. The mission's most tantalizing discovery — could there be life in its depths?</p>
+        <span class="card-tag">Astrobiology</span>
+      </div>
+      <div class="explore-card reveal delay-3">
+        <span class="card-icon">🏠</span>
+        <h3 class="card-title">Base Alpha</h3>
+        <p class="card-body">The first human habitat on another world. 3D-printed from Martian regolith, powered by solar, buried under 2m of soil for radiation protection. Home for 500 days.</p>
+        <span class="card-tag">Habitation</span>
+      </div>
+    </div>
+
+    <!-- Interactive atmosphere gauge -->
+    <div class="reveal" style="margin-top:60px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);padding:40px;clip-path:polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));">
+      <div class="section-label" style="margin-bottom:24px;">Mission Telemetry // Live Data</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:32px;text-align:center;" id="telemetry">
+        <div>
+          <div class="stat-value" id="tel-temp">-63°C</div>
+          <div class="stat-label">Surface Temp</div>
+          <div style="height:4px;background:rgba(255,255,255,0.05);margin-top:12px;border-radius:2px;overflow:hidden;">
+            <div style="height:100%;width:40%;background:linear-gradient(90deg,var(--glow-cyan),var(--mars-orange));animation:barPulse 3s ease infinite;"></div>
+          </div>
+        </div>
+        <div>
+          <div class="stat-value" id="tel-atm">0.6%</div>
+          <div class="stat-label">Atmosphere</div>
+          <div style="height:4px;background:rgba(255,255,255,0.05);margin-top:12px;border-radius:2px;overflow:hidden;">
+            <div style="height:100%;width:8%;background:linear-gradient(90deg,var(--glow-cyan),var(--mars-orange));animation:barPulse 2s ease infinite;"></div>
+          </div>
+        </div>
+        <div>
+          <div class="stat-value" id="tel-grav">38%</div>
+          <div class="stat-label">Earth Gravity</div>
+          <div style="height:4px;background:rgba(255,255,255,0.05);margin-top:12px;border-radius:2px;overflow:hidden;">
+            <div style="height:100%;width:38%;background:linear-gradient(90deg,var(--glow-cyan),var(--mars-orange));animation:barPulse 4s ease infinite;"></div>
+          </div>
+        </div>
+        <div>
+          <div class="stat-value" id="tel-day">24h 37m</div>
+          <div class="stat-label">Sol Length</div>
+          <div style="height:4px;background:rgba(255,255,255,0.05);margin-top:12px;border-radius:2px;overflow:hidden;">
+            <div style="height:100%;width:75%;background:linear-gradient(90deg,var(--glow-cyan),var(--mars-orange));animation:barPulse 5s ease infinite;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SECTION 6: CONCLUSION ──────────────────────────────────────────────── -->
+<section id="conclusion">
+  <div class="conclusion-planet">
+    <div class="mars-crater crater-1"></div>
+    <div class="mars-crater crater-2"></div>
+    <div class="mars-crater crater-3"></div>
+  </div>
+  <div class="section-label reveal" style="justify-content:center; margin-bottom:16px;">Chapter 05 — Epilogue</div>
+  <h2 class="conclusion-title reveal">We are<br/>Martians now.</h2>
+  <p class="conclusion-sub reveal delay-1">
+    The first bootprints in Martian soil mark not just a scientific achievement, 
+    but a species-defining moment. <strong>Earth is no longer our only home.</strong> 
+    The multi-planetary era of humanity has begun.
+  </p>
+  <div class="hero-cta reveal delay-2">
+    <button class="btn-launch" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+      <span>↑ Replay the Journey</span>
+    </button>
+  </div>
+  <div class="coordinates reveal delay-3">
+    COORDINATES: 18.65°N, 226.2°E · OLYMPUS MONS APPROACH VECTOR<br/>
+    MISSION STATUS: COMPLETE · ALL CREW NOMINAL
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2047 ARES SPACE PROGRAM · MISSION CONTROL HOUSTON</p>
+  <p class="footer-mars">🔴 MARS SOL 001</p>
+</footer>
+
+<!-- STYLES for bar animation -->
+<style>
+  @keyframes barPulse {
+    0%,100% { opacity: 1; } 50% { opacity: 0.5; }
+  }
+</style>
+
+<script>
+// ─── LOADER ──────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+  }, 1800);
+});
+
+// ─── CUSTOM CURSOR ───────────────────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursor-ring');
+let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX; mouseY = e.clientY;
+  cursor.style.left = mouseX + 'px';
+  cursor.style.top  = mouseY + 'px';
+});
+
+function animateCursorRing() {
+  ringX += (mouseX - ringX) * 0.12;
+  ringY += (mouseY - ringY) * 0.12;
+  cursorRing.style.left = ringX + 'px';
+  cursorRing.style.top  = ringY + 'px';
+  requestAnimationFrame(animateCursorRing);
+}
+animateCursorRing();
+
+document.querySelectorAll('a, button, .explore-card, .stat-card, .timeline-step').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.width = '20px'; cursor.style.height = '20px';
+    cursor.style.background = 'var(--mars-orange)';
+    cursorRing.style.transform = 'translate(-50%,-50%) scale(1.6)';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.width = '12px'; cursor.style.height = '12px';
+    cursor.style.background = 'var(--glow-cyan)';
+    cursorRing.style.transform = 'translate(-50%,-50%) scale(1)';
+  });
+});
+
+// ─── STAR CANVAS ─────────────────────────────────────────────────────────────
+const canvas = document.getElementById('star-canvas');
+const ctx    = canvas.getContext('2d');
+let stars = [], W, H;
+
+function resizeCanvas() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function initStars() {
+  stars = [];
+  for (let i = 0; i < 300; i++) {
+    stars.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.5 + 0.2,
+      o: Math.random(),
+      speed: Math.random() * 0.003 + 0.001,
+      phase: Math.random() * Math.PI * 2,
+      // shooting star props
+      shooting: false
+    });
+  }
+  // A few larger bright stars
+  for (let i = 0; i < 10; i++) {
+    stars.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 2.5 + 1.5,
+      o: Math.random() * 0.5 + 0.5,
+      speed: Math.random() * 0.002 + 0.0005,
+      phase: Math.random() * Math.PI * 2,
+      shooting: false, glowing: true
+    });
+  }
+}
+initStars();
+window.addEventListener('resize', initStars);
+
+// Shooting stars
+let shootingStars = [];
+function spawnShootingStar() {
+  if (Math.random() > 0.3) return;
+  shootingStars.push({
+    x: Math.random() * W * 0.8,
+    y: Math.random() * H * 0.4,
+    len: Math.random() * 120 + 60,
+    speed: Math.random() * 12 + 8,
+    opacity: 1, angle: Math.PI / 4 + (Math.random() - 0.5) * 0.3
+  });
+}
+setInterval(spawnShootingStar, 3000);
+
+let scrollY = 0;
+window.addEventListener('scroll', () => { scrollY = window.scrollY; });
+
+function drawStars(ts) {
+  ctx.clearRect(0, 0, W, H);
+  const parallaxOffset = scrollY * 0.1;
+
+  stars.forEach(s => {
+    s.phase += s.speed;
+    const opacity = s.o * (0.6 + 0.4 * Math.sin(s.phase));
+    ctx.beginPath();
+    ctx.arc(s.x, (s.y - parallaxOffset * 0.3 + H) % H, s.r, 0, Math.PI * 2);
+    if (s.glowing) {
+      const grd = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 4);
+      grd.addColorStop(0, `rgba(232,244,253,${opacity})`);
+      grd.addColorStop(1, 'transparent');
+      ctx.fillStyle = grd;
+      ctx.arc(s.x, (s.y - parallaxOffset * 0.3 + H) % H, s.r * 4, 0, Math.PI * 2);
+    } else {
+      ctx.fillStyle = `rgba(232,244,253,${opacity})`;
+    }
+    ctx.fill();
+  });
+
+  // Shooting stars
+  shootingStars = shootingStars.filter(ss => ss.opacity > 0);
+  shootingStars.forEach(ss => {
+    ctx.beginPath();
+    ctx.moveTo(ss.x, ss.y);
+    const ex = ss.x + Math.cos(ss.angle) * ss.len;
+    const ey = ss.y + Math.sin(ss.angle) * ss.len;
+    const grad = ctx.createLinearGradient(ss.x, ss.y, ex, ey);
+    grad.addColorStop(0, `rgba(255,255,255,${ss.opacity})`);
+    grad.addColorStop(1, 'transparent');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 1.5;
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+    ss.x += Math.cos(ss.angle) * ss.speed;
+    ss.y += Math.sin(ss.angle) * ss.speed;
+    ss.opacity -= 0.02;
+  });
+
+  requestAnimationFrame(drawStars);
+}
+requestAnimationFrame(drawStars);
+
+// ─── SCROLL PROGRESS BAR ─────────────────────────────────────────────────────
+const progressBar = document.getElementById('progress-bar');
+window.addEventListener('scroll', () => {
+  const pct = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+  progressBar.style.width = pct + '%';
+});
+
+// ─── SCROLL REVEAL ───────────────────────────────────────────────────────────
+const revealEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right');
+const observer  = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+revealEls.forEach(el => observer.observe(el));
+
+// ─── ACTIVE SECTION DOTS ─────────────────────────────────────────────────────
+const sections = ['hero','launch','travel','landing','exploration','conclusion'];
+const dots = document.querySelectorAll('.s-dot');
+const sectionEls = sections.map(id => document.getElementById(id));
+
+const sectionObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const idx = sections.indexOf(e.target.id);
+      dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+    }
+  });
+}, { threshold: 0.4 });
+sectionEls.forEach(s => s && sectionObserver.observe(s));
+
+dots.forEach((dot, i) => {
+  dot.addEventListener('click', () => {
+    sectionEls[i]?.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+
+// ─── PARALLAX ────────────────────────────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  document.querySelectorAll('.parallax-layer').forEach(el => {
+    const speed = parseFloat(el.dataset.speed) || 0.2;
+    const rect  = el.closest('section')?.getBoundingClientRect();
+    if (rect) {
+      const offset = rect.top * speed;
+      el.style.transform = `translateY(${offset}px)`;
+    }
+  });
+});
+
+// ─── TELEMETRY TICKER (simulated live data) ───────────────────────────────────
+const temps = ['-63°C', '-58°C', '-71°C', '-65°C', '-60°C'];
+const days  = ['24h 37m', '24h 37m', '24h 37m'];
+let tIdx = 0;
+setInterval(() => {
+  tIdx = (tIdx + 1) % temps.length;
+  const el = document.getElementById('tel-temp');
+  if (el) { el.style.opacity = '0'; setTimeout(() => { el.textContent = temps[tIdx]; el.style.opacity = '1'; el.style.transition = 'opacity 0.4s'; }, 200); }
+}, 3000);
+</script>
+</body>
+</html>
